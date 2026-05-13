@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Database, Filter, Layers, Plus, Trash2, Code, FileText, Activity, Clock, CheckCircle, AlertTriangle, GitMerge, Settings, Table, Save } from 'lucide-react';
+import { Database, Filter, Layers, Plus, Trash2, Code, FileText, Activity, Clock, CheckCircle, AlertTriangle, GitMerge, Settings, Table, Save, Download } from 'lucide-react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { CDR_SCHEMA, IPDR_SCHEMA } from '../schemas';
 
 const AGGREGATIONS = ['COUNT', 'SUM', 'AVG', 'MAX', 'MIN'];
 const OPERATORS = ['=', '!=', '>', '<', '>=', '<=', 'IN', 'LIKE'];
@@ -9,25 +10,20 @@ const OPERATORS = ['=', '!=', '>', '<', '>=', '<=', 'IN', 'LIKE'];
 export default function AnomalyRuleBuilder() {
   const [isSchemaMode, setIsSchemaMode] = useState(false);
   const [tableName, setTableName] = useState('target_ingestion.custom_records');
-  const [schema, setSchema] = useState([
-    { id: 1, name: 'MOBILENUMBER', type: 'string', sampleValues: '9820986031, 9820986032' },
-    { id: 2, name: 'CALL_DURATION', type: 'numeric', sampleValues: '10, 60, 300' },
-    { id: 3, name: 'CALL_TYPE', type: 'string', sampleValues: 'ANSWERED, FAILED' },
-    { id: 4, name: 'DATE', type: 'date', sampleValues: '' }
-  ]);
+  const [schema, setSchema] = useState(CDR_SCHEMA);
   
   const [lookbackDays, setLookbackDays] = useState(7);
   
   const [selections, setSelections] = useState([
-    { id: 1, type: 'raw', column: 'target_id', agg: '' },
-    { id: 2, type: 'agg', column: 'call_duration', agg: 'SUM', alias: 'total_duration' }
+    { id: 1, type: 'raw', column: 'MOBILENUMBER', agg: '' },
+    { id: 2, type: 'agg', column: 'DURATION', agg: 'SUM', alias: 'total_duration' }
   ]);
   
   const [filters, setFilters] = useState([
-    { id: 1, column: 'call_status', operator: '=', value: 'FAILED' }
+    { id: 1, column: 'PROTOCOL', operator: '=', value: 'MOC' }
   ]);
   
-  const [groupBys, setGroupBys] = useState(['target_id']);
+  const [groupBys, setGroupBys] = useState(['MOBILENUMBER']);
   
   const [cteLayers, setCteLayers] = useState([]);
   const [validationErrors, setValidationErrors] = useState([]);
@@ -266,9 +262,26 @@ export default function AnomalyRuleBuilder() {
         {isSchemaMode ? (
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300 shadow-xl">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Table className="w-6 h-6 text-blue-400" />
-                <h2 className="text-xl font-medium text-white">Define Dataset Schema</h2>
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2">
+                  <Table className="w-6 h-6 text-blue-400" />
+                  <h2 className="text-xl font-medium text-white">Define Dataset Schema</h2>
+                </div>
+                <div className="flex items-center space-x-2 border-l border-gray-700 pl-4">
+                  <Download className="w-4 h-4 text-gray-400" />
+                  <select 
+                    className="bg-gray-900 border border-gray-600 rounded px-2 py-1 text-sm text-gray-300 focus:border-blue-500 outline-none"
+                    onChange={(e) => {
+                      if (e.target.value === 'CDR') setSchema(CDR_SCHEMA);
+                      if (e.target.value === 'IPDR') setSchema(IPDR_SCHEMA);
+                    }}
+                    defaultValue=""
+                  >
+                    <option value="" disabled>Load Preset...</option>
+                    <option value="CDR">CDR Schema</option>
+                    <option value="IPDR">IPDR Schema</option>
+                  </select>
+                </div>
               </div>
               <div className="flex items-center space-x-3 bg-gray-900 px-3 py-1.5 rounded-md border border-gray-700 focus-within:border-blue-500 transition-colors">
                 <Database className="w-4 h-4 text-gray-400" />
